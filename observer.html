@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Feather Observer</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --ink: #000000;
+      --muted: #000000;
+      --line: #5b98a2;
+      --line-soft: #9fcbd2;
+      --accent: #00545e;
+      --accent-dark: #003f47;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --warn: #000000;
+      --log: #102526;
+      --log-ink: #eafffb;
+      --ok-soft: #e8fbf8;
+      --ok-line: #55c7bd;
+      --font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 14px;
+    }
+
+    header {
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      background: #042f36;
+      color: #fff;
+      border-bottom: 1px solid #021f24;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .header-meta {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      color: #ffffff;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+
+    .shell {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .panel + .panel { margin-top: 12px; }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 42px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line-soft);
+      font-weight: 700;
+    }
+
+    .event-title {
+      gap: 10px;
+    }
+
+    .event-title > span:first-child {
+      white-space: nowrap;
+    }
+
+    .event-title .event-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .event-title #eventPath {
+      min-width: 0;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .event-title #clearEvents {
+      flex: 0 0 auto;
+      min-height: 28px;
+      padding: 4px 9px;
+    }
+
+    .panel-body { padding: 12px; }
+
+    label {
+      display: block;
+      color: #000000;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+
+    input, select, textarea, button {
+      font: inherit;
+      letter-spacing: 0;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid #b8c4d4;
+      border-radius: 5px;
+      background: #fff;
+      color: var(--ink);
+      padding: 9px 10px;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.12);
+    }
+
+    textarea {
+      min-height: 188px;
+      resize: vertical;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field { margin-bottom: 12px; }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .button-row.single { grid-template-columns: 1fr; }
+
+    button {
+      min-height: 38px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-weight: 700;
+      background: #00545e;
+      color: #ffffff;
+      border-color: #00545e;
+    }
+
+    button:hover {
+      background: #003f47;
+      border-color: #003f47;
+    }
+
+    button.primary {
+      color: #fff;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    button.primary:hover { background: var(--accent-dark); }
+
+    button.danger {
+      color: #fff;
+      background: #9f2f2f;
+      border-color: #9f2f2f;
+    }
+
+    button.danger:hover {
+      background: #7f2424;
+      border-color: #7f2424;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #e8f6f7;
+      color: #000000;
+      font-size: 12px;
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+
+    .pill.ok {
+      background: var(--ok-soft);
+      border-color: var(--ok-line);
+      color: #0f766e;
+    }
+
+    .pill.warn {
+      background: #fff7ed;
+      border-color: #fed7aa;
+      color: var(--warn);
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      padding: 10px;
+      background: #f9fdfd;
+      min-height: 74px;
+    }
+
+    .metric-label {
+      color: #000000;
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .metric-sub {
+      margin-top: 5px;
+      color: #000000;
+      font-size: 12px;
+      font-family: var(--mono);
+      overflow-wrap: anywhere;
+    }
+
+    .log {
+      height: 360px;
+      background: var(--log);
+      color: var(--log-ink);
+      border-radius: 3px;
+      padding: 12px;
+      overflow: auto;
+      white-space: pre-wrap;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 12px;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .table th, .table td {
+      text-align: left;
+      border-bottom: 1px solid var(--line-soft);
+      padding: 8px 6px;
+      vertical-align: top;
+    }
+
+    .table th {
+      color: #000000;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .table td {
+      font-family: var(--mono);
+      overflow-wrap: anywhere;
+    }
+
+    .mini-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .mini-item {
+      border: 1px solid var(--line-soft);
+      border-radius: 5px;
+      padding: 9px;
+      background: #fff;
+    }
+
+    .mini-title {
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .mini-meta {
+      margin-top: 5px;
+      color: #000000;
+      font-size: 12px;
+      font-family: var(--mono);
+      overflow-wrap: anywhere;
+    }
+
+    .notice {
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: #991b1b;
+      border-radius: 5px;
+      padding: 9px 10px;
+      line-height: 1.45;
+      font-size: 13px;
+      display: none;
+    }
+
+    .panel-title {
+      background: #cbe5ea;
+      border-bottom-color: #7facb5;
+    }
+
+    .notice.show { display: block; }
+
+    .muted {
+      color: #000000;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 1000px) {
+      .shell { grid-template-columns: 1fr; }
+      .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .report-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      header {
+        height: auto;
+        min-height: 56px;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+      }
+      .shell { padding: 10px; }
+      .grid-2, .button-row, .status-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Feather Observer</h1>
+    <div class="header-meta">
+      <span id="serverState">loading</span>
+      <span id="curlBadge" class="pill">curl</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <aside>
+      <section class="panel">
+        <div class="panel-title">
+          <span>Observer Filters</span>
+          <span id="runningBadge" class="pill">stopped</span>
+        </div>
+        <div class="panel-body">
+          <div class="field">
+            <label for="mode">Mode</label>
+            <select id="mode"></select>
+          </div>
+          <div class="field">
+            <label for="campaignId">Search Scope</label>
+            <select id="campaignId"></select>
+          </div>
+          <div class="field">
+            <label for="batchRegex">Batch Regex</label>
+            <input id="batchRegex" spellcheck="false" placeholder="Aesthetic" />
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="tagMin">Tag Min</label>
+              <input id="tagMin" type="number" min="0" placeholder="Any" />
+            </div>
+            <div class="field">
+              <label for="tagMax">Tag Max</label>
+              <input id="tagMax" type="number" min="0" placeholder="Any" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="intervalMin">Interval Min</label>
+              <input id="intervalMin" type="number" min="5" step="1" />
+            </div>
+            <div class="field">
+              <label for="intervalMax">Interval Max</label>
+              <input id="intervalMax" type="number" min="5" step="1" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="reportMinutes">Report Minutes</label>
+              <input id="reportMinutes" type="number" min="5" step="5" />
+            </div>
+            <div class="field">
+              <label for="pageSize">Page Size</label>
+              <input id="pageSize" type="number" min="1" max="100" step="1" />
+            </div>
+          </div>
+          <div class="button-row single">
+            <button id="testRegex">Test Regex</button>
+          </div>
+          <div class="button-row">
+            <button id="start" class="primary">Start / Restart</button>
+            <button id="stop" class="danger">Stop</button>
+          </div>
+          <div id="message" class="notice" style="margin-top: 12px;"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>Request cURL</span>
+          <span id="curlStatus" class="muted">empty</span>
+        </div>
+        <div class="panel-body">
+          <textarea id="curlText" spellcheck="false"></textarea>
+          <div class="button-row single">
+            <button id="saveCurl">Save cURL</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>Test Regex</span>
+          <span id="testCount" class="muted">-</span>
+        </div>
+        <div class="panel-body">
+          <div id="testResult" class="mini-list">
+            <div class="muted">No test yet.</div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <section>
+      <section class="panel">
+        <div class="panel-title">
+          <span>Current State</span>
+          <span id="lastReportPath" class="muted">-</span>
+        </div>
+        <div class="panel-body">
+          <div class="status-grid">
+            <div class="metric">
+              <div class="metric-label">Polls</div>
+              <div id="metricPolls" class="metric-value">0</div>
+              <div id="metricPollSub" class="metric-sub">-</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Last Poll</div>
+              <div id="metricLastPoll" class="metric-value">-</div>
+              <div id="metricNext" class="metric-sub">-</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Latest Tasks</div>
+              <div id="metricTasks" class="metric-value">0</div>
+              <div id="metricMatches" class="metric-sub">0 matches</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Batches</div>
+              <div id="metricBatches" class="metric-value">0</div>
+              <div id="metricBatchSearches" class="metric-sub">0 searches</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>Half-hour Report</span>
+          <span id="reportWindow" class="muted">-</span>
+        </div>
+        <div class="panel-body">
+          <div class="grid-2">
+            <div class="field">
+              <label for="reportCampaignFilter">Report Campaign Filter</label>
+              <select id="reportCampaignFilter"></select>
+            </div>
+            <div class="field">
+              <label for="savedReport">Saved Reports</label>
+              <select id="savedReport"></select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="reportTagMin">Report Tag Min</label>
+              <input id="reportTagMin" type="number" min="0" placeholder="Any" />
+            </div>
+            <div class="field">
+              <label for="reportTagMax">Report Tag Max</label>
+              <input id="reportTagMax" type="number" min="0" placeholder="Any" />
+            </div>
+          </div>
+          <div class="button-row">
+            <button id="loadReport">Open Report</button>
+            <button id="generateReport">Report Now</button>
+          </div>
+          <div class="button-row single">
+            <button id="clearReports" class="danger">Clear Reports</button>
+          </div>
+        </div>
+        <div class="panel-body report-grid" style="border-top: 1px solid var(--line-soft);">
+          <div>
+            <table class="table">
+              <tbody id="reportSummary"></tbody>
+            </table>
+            <div style="height: 12px;"></div>
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>Distribution</th>
+                </tr>
+              </thead>
+              <tbody id="reportDistributions"></tbody>
+            </table>
+          </div>
+          <div>
+            <div class="panel-title" style="border: 1px solid var(--line-soft); border-radius: 5px 5px 0 0; min-height: 36px;">
+              <span>Matching Tasks</span>
+              <span id="matchingCount" class="muted">0</span>
+            </div>
+            <div id="matchingTasks" class="mini-list" style="border: 1px solid var(--line-soft); border-top: 0; border-radius: 0 0 5px 5px; padding: 10px; min-height: 120px;">
+              <div class="muted">No report yet.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title event-title">
+          <span>Event log</span>
+          <span class="event-actions">
+            <span id="eventPath" class="muted">-</span>
+            <button id="clearEvents">Clear</button>
+          </span>
+        </div>
+        <div id="log" class="log">Loading...</div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let modes = [];
+    let campaigns = [];
+    let savedReports = [];
+    let viewingReportId = "";
+    let currentReport = null;
+    let firstLoad = true;
+
+    function hasReport(report) {
+      return Boolean(report && (report.report_id || report.window_start || report.poll_count || report.total_batch_searches));
+    }
+
+    function showMessage(text, isError = true) {
+      const box = $("message");
+      box.textContent = text || "";
+      box.classList.toggle("show", Boolean(text));
+      box.style.background = isError ? "#fef2f2" : "#ecfdf5";
+      box.style.borderColor = isError ? "#fecaca" : "#99f6e4";
+      box.style.color = isError ? "#991b1b" : "#0f766e";
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, options);
+      const text = await res.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { ok: false, error: text }; }
+      if (!res.ok || data.ok === false) throw new Error(data.error || `${res.status} ${res.statusText}`);
+      return data;
+    }
+
+    function setOptions(select, items, valueKey, labelKey) {
+      select.innerHTML = "";
+      for (const item of items) {
+        const option = document.createElement("option");
+        option.value = item[valueKey];
+        option.textContent = item[labelKey];
+        select.appendChild(option);
+      }
+    }
+
+    function setCampaignFilterOptions(select, items) {
+      select.innerHTML = "";
+      const all = document.createElement("option");
+      all.value = "";
+      all.textContent = "All observed campaigns";
+      select.appendChild(all);
+      for (const item of items) {
+        const option = document.createElement("option");
+        option.value = item.id;
+        option.textContent = item.name;
+        select.appendChild(option);
+      }
+    }
+
+    function setSavedReportOptions(items) {
+      const current = $("savedReport").value;
+      $("savedReport").innerHTML = "";
+      const latest = document.createElement("option");
+      latest.value = "";
+      latest.textContent = "Latest generated report";
+      $("savedReport").appendChild(latest);
+      for (const item of items) {
+        const option = document.createElement("option");
+        option.value = item.report_id;
+        option.textContent = item.label || `${item.window_start || "-"} -> ${item.window_end || "-"} | tasks=${item.matching_unique_task_count || 0} searches=${item.total_batch_searches || 0}`;
+        $("savedReport").appendChild(option);
+      }
+      if ([...$("savedReport").options].some((option) => option.value === current)) {
+        $("savedReport").value = current;
+      }
+    }
+
+    function applyModeDefaults(modeId) {
+      const mode = modes.find((item) => item.id === modeId);
+      if (!mode) return;
+      $("campaignId").value = mode.campaign_id || "";
+      $("batchRegex").value = mode.batch_regex || "";
+      $("tagMin").value = mode.tag_count_min ?? "";
+      $("tagMax").value = mode.tag_count_max ?? "";
+      $("intervalMin").value = mode.interval_min ?? 15;
+      $("intervalMax").value = mode.interval_max ?? 30;
+      $("reportMinutes").value = mode.report_minutes ?? 30;
+      $("pageSize").value = mode.page_size ?? 20;
+      $("reportCampaignFilter").value = "";
+      $("reportTagMin").value = "";
+      $("reportTagMax").value = "";
+    }
+
+    function configFromForm() {
+      const numOrNull = (id) => {
+        const value = $(id).value.trim();
+        return value === "" ? null : Number(value);
+      };
+      return {
+        mode: $("mode").value,
+        campaignId: $("campaignId").value,
+        batchRegex: $("batchRegex").value.trim(),
+        tagCountMin: numOrNull("tagMin"),
+        tagCountMax: numOrNull("tagMax"),
+        intervalMin: Number($("intervalMin").value || 15),
+        intervalMax: Number($("intervalMax").value || 30),
+        reportMinutes: Number($("reportMinutes").value || 30),
+        reportCampaignId: $("reportCampaignFilter").value,
+        reportTagCountMin: numOrNull("reportTagMin"),
+        reportTagCountMax: numOrNull("reportTagMax"),
+        pageSize: Number($("pageSize").value || 20)
+      };
+    }
+
+    function renderLog(text) {
+      $("log").textContent = text || "No log yet.";
+    }
+
+    function renderReport(report) {
+      if (!report) {
+        $("reportSummary").innerHTML = `<tr><td colspan="2" class="muted">No report yet.</td></tr>`;
+        $("reportDistributions").innerHTML = "";
+        $("matchingTasks").innerHTML = `<div class="muted">No report yet.</div>`;
+        $("matchingCount").textContent = "0";
+        $("reportWindow").textContent = "-";
+        return;
+      }
+      report = applyViewerReportTagFilter(report);
+      $("reportWindow").textContent = `${report.window_minutes || 30} min`;
+      $("matchingCount").textContent = String(report.matching_unique_task_count || 0);
+      const summaryRows = [
+        ["Window", `${report.window_start || "-"} -> ${report.window_end || "-"}`],
+        ["Campaign filter", report.campaign_filter || "all observed"],
+        ["Report tag filter", report.report_tag_filter_label || "any"],
+        ["Report ID", report.report_id || "-"],
+        ["Poll count", report.poll_count ?? 0],
+        ["Total batch searches", report.total_batch_searches ?? 0],
+        ["Observed tasks", report.raw_seen_count ?? 0],
+        ["Unique tasks", report.unique_task_count ?? 0],
+        ["Tag-filtered observations", report.report_tag_filtered_observation_count ?? 0],
+        ["Tag-filtered unique tasks", report.report_tag_filtered_unique_task_count ?? 0],
+        ["Matching observations", report.matching_observation_count ?? 0],
+        ["Matching unique tasks", report.matching_unique_task_count ?? 0],
+        ["Network retries", report.network_retry_count ?? 0],
+        ["Auth retries", report.auth_retry_count ?? 0],
+        ["Errors", report.error_count ?? 0],
+        ["Max poll gap seconds", report.max_gap_seconds ?? 0],
+        ["Avg poll duration ms", report.avg_duration_ms ?? 0]
+      ];
+      $("reportSummary").innerHTML = summaryRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(String(v))}</td></tr>`).join("");
+
+      const distRows = [
+        ["Tag count", report.tag_count_distribution],
+        ["Matching tag count", report.matching_tag_count_distribution],
+        ["Task type", report.kind_distribution],
+        ["Batch", report.batch_distribution],
+        ["Reject reasons", report.reject_reason_distribution]
+      ];
+      $("reportDistributions").innerHTML = distRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${formatDict(v)}</td></tr>`).join("");
+
+      const tasks = report.display_tasks || report.matching_tasks || [];
+      if (!tasks.length) {
+        $("matchingTasks").innerHTML = `<div class="muted">No matching task in this window.</div>`;
+        return;
+      }
+      $("matchingTasks").innerHTML = tasks.slice(0, 50).map((task) => `
+        <div class="mini-item">
+          <div class="mini-title">${escapeHtml(task.title || task.task_id || "-")}</div>
+          <div class="mini-meta">tags=${escapeHtml(String(task.tag_count ?? "-"))} type=${escapeHtml(task.kind || "-")}</div>
+          <div class="mini-meta">batch=${escapeHtml(task.batch_name || task.batch_id || "-")}</div>
+          <div class="mini-meta">${escapeHtml(task.time || "")}</div>
+        </div>
+      `).join("");
+    }
+
+    function applyViewerReportTagFilter(report) {
+      const minText = $("reportTagMin").value.trim();
+      const maxText = $("reportTagMax").value.trim();
+      const tagMin = minText === "" ? null : Number(minText);
+      const tagMax = maxText === "" ? null : Number(maxText);
+      if (tagMin === null && tagMax === null) {
+        return report;
+      }
+      const inRange = (task) => {
+        const value = Number(task.tag_count);
+        if (!Number.isFinite(value)) return false;
+        if (tagMin !== null && value < tagMin) return false;
+        if (tagMax !== null && value > tagMax) return false;
+        return true;
+      };
+      const tasks = report.tasks || [];
+      const matchingTasks = report.matching_tasks || [];
+      const filteredTasks = tasks.filter(inRange);
+      const filteredMatchingTasks = matchingTasks.filter(inRange);
+      const label = tagMin === null ? `<= ${tagMax}` : tagMax === null ? `>= ${tagMin}` : `${tagMin}-${tagMax}`;
+      return {
+        ...report,
+        report_tag_filter_label: label,
+        report_tag_count_min: tagMin,
+        report_tag_count_max: tagMax,
+        report_tag_filtered_unique_task_count: filteredTasks.length,
+        report_tag_filtered_observation_count: filteredTasks.reduce((sum, task) => sum + Number(task.seen_count || 1), 0),
+        matching_unique_task_count: filteredMatchingTasks.length,
+        matching_observation_count: filteredMatchingTasks.reduce((sum, task) => sum + Number(task.seen_count || 1), 0),
+        display_tasks: filteredMatchingTasks
+      };
+    }
+
+    function formatDict(value) {
+      if (!value || Object.keys(value).length === 0) return "-";
+      return Object.entries(value).map(([k, v]) => `${escapeHtml(k)}: ${escapeHtml(String(v))}`).join("<br>");
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function renderState(data) {
+      modes = data.modes || modes;
+      campaigns = data.campaigns || campaigns;
+      savedReports = data.reports || savedReports;
+      setSavedReportOptions(savedReports);
+      if (firstLoad) {
+        setOptions($("mode"), modes, "id", "name");
+        setOptions($("campaignId"), campaigns, "id", "name");
+        setCampaignFilterOptions($("reportCampaignFilter"), campaigns);
+        const cfg = (data.status && data.status.config) || modes[0] || {};
+        $("mode").value = cfg.mode || (modes[0] && modes[0].id) || "custom";
+        $("campaignId").value = cfg.campaign_id || (campaigns[0] && campaigns[0].id) || "";
+        $("batchRegex").value = cfg.batch_regex || "";
+        $("tagMin").value = cfg.tag_count_min ?? "";
+        $("tagMax").value = cfg.tag_count_max ?? "";
+        $("intervalMin").value = cfg.interval_min ?? 15;
+        $("intervalMax").value = cfg.interval_max ?? 30;
+        $("reportMinutes").value = cfg.report_minutes ?? 30;
+        $("reportCampaignFilter").value = cfg.report_campaign_id ?? "";
+        $("reportTagMin").value = cfg.report_tag_count_min ?? "";
+        $("reportTagMax").value = cfg.report_tag_count_max ?? "";
+        $("pageSize").value = cfg.page_size ?? 20;
+        $("curlText").value = data.curl_text || "";
+        firstLoad = false;
+      }
+
+      const st = data.status || {};
+      const running = Boolean(data.running);
+      $("serverState").textContent = running ? "observer running" : "observer stopped";
+      $("runningBadge").textContent = running ? "running" : "stopped";
+      $("runningBadge").className = running ? "pill ok" : "pill";
+      $("curlBadge").textContent = data.curl_saved ? "curl saved" : "curl missing";
+      $("curlBadge").className = data.curl_saved ? "pill ok" : "pill warn";
+      $("curlStatus").textContent = data.curl_saved ? `${data.curl_size || 0} bytes` : "empty";
+      $("metricPolls").textContent = String(st.poll_count || 0);
+      $("metricPollSub").textContent = `errors=${st.error_count || 0} retries=${st.network_retry_count || 0}`;
+      $("metricLastPoll").textContent = st.last_poll_at || "-";
+      $("metricNext").textContent = st.next_sleep_seconds ? `next sleep ${st.next_sleep_seconds}s` : "-";
+      $("metricTasks").textContent = String(st.task_count || 0);
+      $("metricMatches").textContent = `${st.matching_count || 0} matches`;
+      $("metricBatches").textContent = String(st.active_batch_matches || 0);
+      $("metricBatchSearches").textContent = `${st.batch_searches || 0} searches`;
+      $("eventPath").textContent = data.paths && data.paths.events ? data.paths.events : "-";
+      $("lastReportPath").textContent = data.paths && data.paths.reports_dir ? data.paths.reports_dir : "-";
+      renderLog(data.log_tail);
+      if (!viewingReportId) {
+        currentReport = data.report;
+        renderReport(currentReport);
+      }
+    }
+
+    async function refresh() {
+      try {
+        const data = await api("/api/state");
+        renderState(data);
+        if (!viewingReportId && !hasReport(data.report) && savedReports.length) {
+          viewingReportId = savedReports[0].report_id;
+          $("savedReport").value = viewingReportId;
+          const detail = await api(`/api/report-detail?id=${encodeURIComponent(viewingReportId)}`);
+          currentReport = detail.report;
+          renderReport(currentReport);
+        }
+      } catch (err) {
+        renderLog(`State error: ${err.message}`);
+      }
+    }
+
+    async function testRegex() {
+      showMessage("");
+      $("testResult").innerHTML = `<div class="muted">Testing...</div>`;
+      $("testCount").textContent = "-";
+      try {
+        const cfg = configFromForm();
+        const params = new URLSearchParams({ campaign_id: cfg.campaignId, batch_regex: cfg.batchRegex });
+        const data = await api(`/api/test-regex?${params.toString()}`);
+        $("testCount").textContent = `${(data.matches || []).length} matches`;
+        if (!data.matches || !data.matches.length) {
+          $("testResult").innerHTML = `<div class="muted">No matching batch.</div>`;
+          return;
+        }
+        $("testResult").innerHTML = data.matches.map((batch) => `
+          <div class="mini-item">
+            <div class="mini-title">${escapeHtml(batch.name || batch.id)}</div>
+            <div class="mini-meta">${escapeHtml(batch.id || "")}</div>
+          </div>
+        `).join("");
+      } catch (err) {
+        $("testResult").innerHTML = `<div class="muted">${escapeHtml(err.message)}</div>`;
+        showMessage(err.message);
+      }
+    }
+
+    $("mode").addEventListener("change", () => applyModeDefaults($("mode").value));
+    $("saveCurl").addEventListener("click", async () => {
+      showMessage("");
+      try {
+        await api("/api/save-curl", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ curlText: $("curlText").value })
+        });
+        showMessage("cURL saved.", false);
+        refresh();
+      } catch (err) {
+        showMessage(err.message);
+      }
+    });
+    $("start").addEventListener("click", async () => {
+      showMessage("");
+      try {
+        await api("/api/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(configFromForm())
+        });
+        showMessage("Observer started.", false);
+        refresh();
+      } catch (err) {
+        showMessage(err.message);
+      }
+    });
+    $("stop").addEventListener("click", async () => {
+      showMessage("");
+      try {
+        await api("/api/stop", { method: "POST" });
+        showMessage("Observer stopped.", false);
+        refresh();
+      } catch (err) {
+        showMessage(err.message);
+      }
+    });
+    $("generateReport").addEventListener("click", async () => {
+      showMessage("");
+      try {
+        await api("/api/generate-report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            minutes: Number($("reportMinutes").value || 30),
+            campaignId: $("reportCampaignFilter").value,
+            reportTagCountMin: $("reportTagMin").value.trim() === "" ? null : Number($("reportTagMin").value),
+            reportTagCountMax: $("reportTagMax").value.trim() === "" ? null : Number($("reportTagMax").value)
+          })
+        });
+        viewingReportId = "";
+        $("savedReport").value = "";
+        showMessage("Report generated.", false);
+        refresh();
+      } catch (err) {
+        showMessage(err.message);
+      }
+    });
+    $("loadReport").addEventListener("click", async () => {
+      showMessage("");
+      viewingReportId = $("savedReport").value;
+      if (!viewingReportId) {
+        try {
+          const data = await api("/api/state");
+          renderState(data);
+          currentReport = data.report;
+          renderReport(currentReport);
+        } catch (err) {
+          showMessage(err.message);
+        }
+        return;
+      }
+      try {
+        const data = await api(`/api/report-detail?id=${encodeURIComponent(viewingReportId)}`);
+        currentReport = data.report;
+        renderReport(currentReport);
+        showMessage("Report opened.", false);
+      } catch (err) {
+        showMessage(err.message);
+      }
+    });
+    $("reportTagMin").addEventListener("input", () => { if (currentReport) renderReport(currentReport); });
+    $("reportTagMax").addEventListener("input", () => { if (currentReport) renderReport(currentReport); });
+    $("clearEvents").addEventListener("click", async () => {
+      if (!confirm("Clear the event log? Saved reports will not be deleted.")) return;
+      showMessage("");
+      try {
+        const data = await api("/api/clear-events", { method: "POST" });
+        renderLog(data.log_tail || "Event log cleared.");
+        showMessage("Event log cleared.", false);
+        refresh();
+      } catch (err) {
+        showMessage(err.message);
+      }
+    });
+    $("clearReports").addEventListener("click", async () => {
+      if (!confirm("Delete all saved report files? Event log and observer runtime will not be cleared.")) return;
+      showMessage("");
+      try {
+        const data = await api("/api/clear-reports", { method: "POST" });
+        savedReports = data.reports || [];
+        viewingReportId = "";
+        currentReport = null;
+        setSavedReportOptions(savedReports);
+        renderReport(null);
+        showMessage(`Saved reports cleared. Deleted ${data.deleted_files || 0} files.`, false);
+        refresh();
+      } catch (err) {
+        showMessage(err.message);
+      }
+    });
+    $("testRegex").addEventListener("click", testRegex);
+
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>
