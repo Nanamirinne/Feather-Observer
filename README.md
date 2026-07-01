@@ -38,13 +38,13 @@ git clone <your-repo-url>
 cd Feather-Observer
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
-.\.venv\Scripts\python observer_server.py --port 8010
+.\.venv\Scripts\python observer_server.py --port 8001
 ```
 
 Open:
 
 ```text
-http://127.0.0.1:8010/observer.html
+http://127.0.0.1:8001/observer.html
 ```
 
 On macOS/Linux:
@@ -53,7 +53,7 @@ On macOS/Linux:
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python observer_server.py --port 8010
+python observer_server.py --port 8001
 ```
 
 ## First-Time Setup
